@@ -460,6 +460,31 @@ export default function ExamReview() {
                       <Text style={styles.aiTipBody}>{qAi.data.examTip}</Text>
                     </View>
                   ) : null}
+
+                  {/* SOURCE & BASIS */}
+                  {qAi.data.source ? (
+                    <View
+                      style={{
+                        backgroundColor: "#F8FAFC",
+                        borderWidth: 1,
+                        borderColor: "#E2E8F0",
+                        borderRadius: 10,
+                        padding: 10,
+                        marginTop: 8,
+                      }}
+                    >
+                      <View style={styles.aiSectionHeader}>
+                        <Ionicons name="book-outline" size={15} color="#4F46E5" />
+                        <Text style={[styles.aiSectionTitle, { color: "#4338CA" }]}>
+                          Source & Basis
+                        </Text>
+                      </View>
+                      <Text style={[styles.aiSectionBody, { fontSize: 12 }]}>
+                        {qAi.data.source}
+                        {qAi.data.sourceEngine ? ` (${qAi.data.sourceEngine})` : ""}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
             </View>

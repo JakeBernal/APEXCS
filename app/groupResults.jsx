@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -45,7 +45,7 @@ export default function GroupResultScreen({
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
 
-  const loadLeaderboard = async () => {
+  const loadLeaderboard = useCallback(async () => {
     try {
       const res = await getRoomLeaderboard(roomCode);
       setData(res);
@@ -54,10 +54,27 @@ export default function GroupResultScreen({
     } finally {
       setLoading(false);
     }
-  };
+  }, [roomCode]);
 
   useEffect(() => {
-    loadLeaderboard();
+    let cancelled = false;
+    getRoomLeaderboard(roomCode)
+      .then((res) => {
+        if (!cancelled) {
+          setData(res);
+        }
+      })
+      .catch((err) => {
+        console.warn("Failed to load group leaderboard:", err);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [roomCode]);
 
   const formatDuration = (seconds) => {
@@ -72,7 +89,7 @@ export default function GroupResultScreen({
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom + 16 }]}>
       {/* Header Bar */}
       <View style={styles.header}>
-        <View>
+        <View style={{ flex: 1, marginRight: 12 }}>
           <View style={styles.badgeRow}>
             <View style={styles.trackBadge}>
               <View style={styles.trackDot} />
@@ -297,8 +314,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   closeBtn: {
-    padding: 6,
-    marginTop: 4,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
   },
   scrollContent: {
     paddingHorizontal: 20,

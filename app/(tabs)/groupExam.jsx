@@ -453,14 +453,6 @@ export default function GroupExamScreen() {
     setShowScannerModal(false);
   };
 
-  const handleSimulatedScan = (code) => {
-    isScanningActiveRef.current = false;
-    setIsScanningActive(false);
-    setIsTorchOn(false);
-    setShowScannerModal(false);
-    handleJoinWithCode(code);
-  };
-
   const handleLiveBarcodeScanned = useCallback(
     (scannedResult) => {
       if (!isScanningActiveRef.current || !scannedResult) return;
@@ -645,8 +637,11 @@ export default function GroupExamScreen() {
   // ACTIVE EXAM SESSION ACTIONS
   // =========================================================================
 
+  const isFinishingRef = useRef(false);
+
   const handleFinishExam = async () => {
-    if (!activeSession) return;
+    if (!activeSession || isFinishingRef.current) return;
+    isFinishingRef.current = true;
     setShowSubmitModal(false);
 
     const { room, questions, answers, timeLeft, initialDuration } = activeSession;
@@ -706,6 +701,7 @@ export default function GroupExamScreen() {
 
     // 3. Clear active exam and present Group Leaderboard
     setActiveSession(null);
+    isFinishingRef.current = false;
     refreshRecentSessions();
     setViewingLeaderboard({
       roomCode: room.room_code,
@@ -827,10 +823,6 @@ export default function GroupExamScreen() {
           visible={showSubmitModal}
           onCancel={() => setShowSubmitModal(false)}
           onSubmit={handleFinishExam}
-          onQuit={() => {
-            setShowSubmitModal(false);
-            setActiveSession(null);
-          }}
         />
 
         <QuitExamModal
@@ -1359,20 +1351,6 @@ export default function GroupExamScreen() {
                   </View>
                 </View>
               )}
-            </View>
-
-            {/* Quick Demo Test Action */}
-            <View style={styles.demoTestCard}>
-              <Text style={styles.demoTestText}>Testing without a second device?</Text>
-              <TouchableOpacity
-                style={styles.demoTestBtn}
-                onPress={() => handleSimulatedScan("APX-408")}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Simulate Instant QR Scan APX-408"
-              >
-                <Text style={styles.demoTestBtnText}>Simulate Instant QR Scan (APX-408)</Text>
-              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -2155,33 +2133,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#EF4444",
     opacity: 0.85,
     zIndex: 10,
-  },
-  demoTestCard: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 14,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    alignItems: "center",
-  },
-  demoTestText: {
-    fontSize: 12,
-    color: COLORS.muted,
-    marginBottom: 8,
-  },
-  demoTestBtn: {
-    backgroundColor: COLORS.primaryBg,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  demoTestBtnText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: COLORS.primary,
   },
 
   /* Host Modal Elements */

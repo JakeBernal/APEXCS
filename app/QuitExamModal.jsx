@@ -2,9 +2,42 @@ import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Modal, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-export default function QuitExamModal({ visible, onContinue, onCancel, onQuit }) {
+export default function QuitExamModal({
+  visible,
+  onContinue,
+  onCancel,
+  onQuit,
+  mode = "timed",
+}) {
   const handleContinue = onContinue || onCancel;
   if (!visible) return null;
+
+  const isFlashcards = mode === "flashcards" || mode === "flashcard";
+  const isReview = mode === "review";
+
+  const titleText = isFlashcards
+    ? "Quit Flashcards?"
+    : isReview
+    ? "Quit Review Mode?"
+    : "Quit Exam?";
+
+  const subtitleText = isFlashcards
+    ? "Are you sure you want to exit? Your current flashcard progress will be discarded."
+    : isReview
+    ? "Are you sure you want to exit? Your current review progress will be discarded."
+    : "Are you sure you want to exit? Your answers will be discarded and this session will not affect your exam readiness or statistics.";
+
+  const continueLabel = isFlashcards
+    ? "Continue Flashcards"
+    : isReview
+    ? "Continue Review"
+    : "Continue Exam";
+
+  const quitLabel = isFlashcards
+    ? "Quit Flashcards"
+    : isReview
+    ? "Quit Review"
+    : "Quit Exam";
 
   return (
     <Modal
@@ -21,11 +54,8 @@ export default function QuitExamModal({ visible, onContinue, onCancel, onQuit })
             resizeMode="contain"
           />
 
-          <Text style={styles.title}>Quit Exam?</Text>
-          <Text style={styles.subtitle}>
-            Are you sure you want to exit? Your answers will be discarded and
-            this session will not affect your exam readiness or statistics.
-          </Text>
+          <Text style={styles.title}>{titleText}</Text>
+          <Text style={styles.subtitle}>{subtitleText}</Text>
 
           <View style={styles.btnColumn}>
             <TouchableOpacity
@@ -33,7 +63,7 @@ export default function QuitExamModal({ visible, onContinue, onCancel, onQuit })
               onPress={handleContinue}
               activeOpacity={0.8}
             >
-              <Text style={styles.continueText}>Continue Exam</Text>
+              <Text style={styles.continueText}>{continueLabel}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -42,7 +72,7 @@ export default function QuitExamModal({ visible, onContinue, onCancel, onQuit })
               activeOpacity={0.8}
             >
               <Ionicons name="exit-outline" size={18} color="#DC2626" />
-              <Text style={styles.quitText}>Quit Exam</Text>
+              <Text style={styles.quitText}>{quitLabel}</Text>
             </TouchableOpacity>
           </View>
         </View>

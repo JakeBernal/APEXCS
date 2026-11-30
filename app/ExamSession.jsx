@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  BackHandler,
 } from "react-native";
 import { buildQuestionSet } from "../lib/examData";
 import { saveAttempt } from "../lib/attempts";
@@ -25,6 +26,46 @@ const TIMED_DURATION = {
   category: 60 * 60,
   chapter: 40 * 60,
 };
+
+const CHOICE_DEPENDENT_PATTERNS = [
+  /\bwhich of the following\b/i,
+  /\bwhich sentence\b/i,
+  /\bwhich statement\b/i,
+  /\bwhich word is (misspelled|correctly spelled|spelled correctly|spelled incorrectly)\b/i,
+  /\ball of the following except\b/i,
+  /\bidentify the sentence\b/i,
+  /\bchoose the sentence\b/i,
+  /\bselect the sentence\b/i,
+  /\bwhich one of the\b/i,
+  /\bchoose the correctly spelled\b/i,
+];
+
+function rewriteFlashcardPrompt(text = "") {
+  let updated = String(text || "").trim();
+  updated = updated.replace(/^choose the synonym\s+(for|of)\b/i, "Give a synonym $1");
+  updated = updated.replace(/^choose the antonym\s+(for|of)\b/i, "Give an antonym $1");
+  updated = updated.replace(/^choose the meaning\s+of\b/i, "What is the meaning of");
+  updated = updated.replace(/^choose the (correct|best)\s+word\s+to\s+complete\b/i, "Complete");
+  return updated;
+}
+
+function prepareFlashcardQuestions(rawQuestions = [], targetLimit = null) {
+  if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) return [];
+
+  const recallable = rawQuestions.filter(
+    (q) => !CHOICE_DEPENDENT_PATTERNS.some((rx) => rx.test(q?.question || ""))
+  );
+
+  const pool = recallable.length > 0 ? recallable : rawQuestions;
+  const rewritten = pool.map((q) => ({
+    ...q,
+    question: rewriteFlashcardPrompt(q.question),
+  }));
+
+  return targetLimit && rewritten.length > targetLimit
+    ? rewritten.slice(0, targetLimit)
+    : rewritten;
+}
 
 export default function ExamSession({
   subject,
@@ -47,13 +88,19 @@ export default function ExamSession({
 
   useEffect(() => {
     let cancelled = false;
+    const isFlashcards = mode === "flashcard" || mode === "flashcards";
 
     buildQuestionSet(subjectTitle, level, chapterTitle, {
-      limit: questionLimit,
+      limit: isFlashcards
+        ? Math.max((questionLimit || 20) * 3, 60)
+        : questionLimit,
     })
       .then((data) => {
         if (cancelled) return;
-        setQuestions(data);
+        const finalQuestions = isFlashcards
+          ? prepareFlashcardQuestions(data, questionLimit)
+          : data;
+        setQuestions(finalQuestions);
         setLoadingQuestions(false);
       })
       .catch((err) => {
@@ -68,7 +115,7 @@ export default function ExamSession({
     return () => {
       cancelled = true;
     };
-  }, [subjectTitle, chapterTitle, level, questionLimit]);
+  }, [subjectTitle, chapterTitle, level, questionLimit, mode]);
 
   const [screen, setScreen] = useState("question"); // "question" | "result"
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -257,6 +304,16 @@ export default function ExamSession({
     setShowQuitModal(true);
   };
 
+  useEffect(() => {
+    if (screen !== "question") return;
+    const onHardwareBack = () => {
+      setShowQuitModal(true);
+      return true;
+    };
+    const sub = BackHandler.addEventListener("hardwareBackPress", onHardwareBack);
+    return () => sub.remove();
+  }, [screen]);
+
   const handleQuitConfirm = () => {
     stopSpeaking();
     setShowQuitModal(false);
@@ -333,6 +390,7 @@ export default function ExamSession({
 
       <QuitExamModal
         visible={showQuitModal}
+        mode={normalizedMode}
         onContinue={() => setShowQuitModal(false)}
         onCancel={() => setShowQuitModal(false)}
         onQuit={handleQuitConfirm}

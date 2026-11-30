@@ -1395,6 +1395,30 @@ export default function ExamQuestionScreen({
                               <Text style={styles.aiTipBody}>{currentAi.data.examTip}</Text>
                             </View>
                           ) : null}
+
+                          {currentAi.data.source ? (
+                            <View
+                              style={{
+                                backgroundColor: "#F8FAFC",
+                                borderWidth: 1,
+                                borderColor: "#E2E8F0",
+                                borderRadius: 10,
+                                padding: 10,
+                                marginTop: 8,
+                              }}
+                            >
+                              <View style={styles.aiSectionHeader}>
+                                <Ionicons name="book-outline" size={14} color="#4F46E5" />
+                                <Text style={[styles.aiSectionTitle, { color: "#4338CA" }]}>
+                                  Source & Basis
+                                </Text>
+                              </View>
+                              <Text style={[styles.aiSectionBody, { fontSize: 12 }]}>
+                                {currentAi.data.source}
+                                {currentAi.data.sourceEngine ? ` (${currentAi.data.sourceEngine})` : ""}
+                              </Text>
+                            </View>
+                          ) : null}
                         </View>
                       ) : null}
                     </View>
@@ -1665,6 +1689,30 @@ export default function ExamQuestionScreen({
                         <Text style={styles.aiTipTitle}>Memory Trick / Rule</Text>
                       </View>
                       <Text style={styles.aiTipBody}>{currentAi.data.examTip}</Text>
+                    </View>
+                  ) : null}
+
+                  {currentAi.data.source ? (
+                    <View
+                      style={{
+                        backgroundColor: "#F8FAFC",
+                        borderWidth: 1,
+                        borderColor: "#E2E8F0",
+                        borderRadius: 10,
+                        padding: 10,
+                        marginTop: 8,
+                      }}
+                    >
+                      <View style={styles.aiSectionHeader}>
+                        <Ionicons name="book-outline" size={14} color="#4F46E5" />
+                        <Text style={[styles.aiSectionTitle, { color: "#4338CA" }]}>
+                          Source & Basis
+                        </Text>
+                      </View>
+                      <Text style={[styles.aiSectionBody, { fontSize: 12 }]}>
+                        {currentAi.data.source}
+                        {currentAi.data.sourceEngine ? ` (${currentAi.data.sourceEngine})` : ""}
+                      </Text>
                     </View>
                   ) : null}
                 </View>

@@ -40,6 +40,7 @@ import {
 import {
   FEEDBACK_CATEGORIES,
   submitUserFeedback,
+  syncPendingFeedback,
 } from "../../lib/feedbackHelper";
 
 /* =========================================================================
@@ -270,6 +271,7 @@ export default function Profile() {
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
+      syncPendingFeedback().catch(() => {});
       Promise.all([
         getDashboardSummary("all"),
         getStudyStreak(),

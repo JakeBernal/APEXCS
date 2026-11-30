@@ -54,12 +54,13 @@ Correct Answer: ${correctChoiceText || "Not specified"}
 User Selected: ${userChoiceText || "Skipped"}
 ${existingExplanation ? `Existing Brief Notes: ${existingExplanation}` : ""}
 
-Return a strictly valid JSON object with EXACTLY these four keys (no additional text outside JSON):
+Return a strictly valid JSON object with EXACTLY these five keys (no additional text outside JSON). Keep every field concise and scannable (1-2 short sentences, max 30 words each):
 {
-  "summary": "A concise 1-sentence bottom-line explaining the core takeaway.",
-  "whyCorrect": "Clear, step-by-step logic demonstrating why the correct answer is right.",
-  "userTrap": "Why the user's chosen answer (or the most tempting wrong option) is a common CSC trap and why it is wrong.",
-  "examTip": "A memorable rule of thumb, shortcut, formula, or mnemonic specifically useful for this type of CSC question."
+  "summary": "1 concise sentence stating the core takeaway.",
+  "whyCorrect": "Brief, direct logic showing why the correct answer is right.",
+  "userTrap": "1-2 short sentences on why the wrong choice or main distractor is a trap.",
+  "examTip": "1 short, memorable rule, formula, or CSC shortcut.",
+  "source": "Authoritative Philippine law, article, grammar/math rule, or CSC standard (no fake URLs)."
 }`;
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
