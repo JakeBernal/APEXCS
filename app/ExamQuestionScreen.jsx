@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import AudioReaderButton from "../components/AudioReaderButton";
@@ -1088,6 +1089,20 @@ export default function ExamQuestionScreen({
                   <Text style={styles.flashcardText}>
                     {question.question}
                   </Text>
+                  {question.imageUrl ? (
+                    <Image
+                      source={{ uri: question.imageUrl }}
+                      style={{
+                        width: "100%",
+                        height: 150,
+                        borderRadius: 12,
+                        backgroundColor: "#F8FAFC",
+                        marginTop: 12,
+                      }}
+                      contentFit="contain"
+                      transition={150}
+                    />
+                  ) : null}
                 </View>
 
                 <View style={styles.flipHintRow}>
@@ -1195,6 +1210,23 @@ export default function ExamQuestionScreen({
           >
             {question.question}
           </Text>
+
+          {question.imageUrl ? (
+            <Image
+              source={{ uri: question.imageUrl }}
+              style={{
+                width: "100%",
+                height: 190,
+                borderRadius: 14,
+                backgroundColor: "#F8FAFC",
+                borderWidth: 1,
+                borderColor: "#E2E8F0",
+                marginBottom: 16,
+              }}
+              contentFit="contain"
+              transition={150}
+            />
+          ) : null}
 
           <View style={styles.choicesWrapper}>
             {question.choices.map((choice, i) => {
