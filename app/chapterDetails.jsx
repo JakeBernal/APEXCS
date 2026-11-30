@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -89,6 +89,25 @@ export default function ChapterDetails() {
   const [activeSession, setActiveSession] = useState(false);
   const [selectedMode, setSelectedMode] = useState("timed");
   const [questionCount, setQuestionCount] = useState(15);
+  const scrollViewRef = useRef(null);
+  const modesContainerYRef = useRef(0);
+  const timedCardYRef = useRef(0);
+  const scrollTimerRef = useRef(null);
+
+  const handleQuestionCountChange = useCallback((val) => {
+    setQuestionCount(val);
+    if (scrollTimerRef.current) {
+      clearTimeout(scrollTimerRef.current);
+    }
+    scrollTimerRef.current = setTimeout(() => {
+      requestAnimationFrame(() => {
+        scrollViewRef.current?.scrollTo({
+          y: Math.max(0, modesContainerYRef.current + timedCardYRef.current - 16),
+          animated: true,
+        });
+      });
+    }, 180);
+  }, []);
 
   const loadData = useCallback(async () => {
     try {
@@ -200,6 +219,7 @@ export default function ChapterDetails() {
       </View>
 
       <ScrollView
+        ref={scrollViewRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 60 }}
       >
@@ -328,12 +348,17 @@ export default function ChapterDetails() {
           </Text>
         </View>
 
-        <View style={styles.modesContainer}>
+        <View
+          style={styles.modesContainer}
+          onLayout={(e) => {
+            modesContainerYRef.current = e.nativeEvent.layout.y;
+          }}
+        >
           {/* QUESTION COUNT SLIDER (10, 15, 25 for sub-categories) */}
           <View style={styles.sliderBox}>
             <QuestionCountSlider
               value={questionCount}
-              onChange={setQuestionCount}
+              onChange={handleQuestionCountChange}
               options={[10, 15, 25]}
               variant="light"
               mode="timed"
@@ -344,6 +369,9 @@ export default function ChapterDetails() {
           <TouchableOpacity
             style={styles.modeCard}
             activeOpacity={0.8}
+            onLayout={(e) => {
+              timedCardYRef.current = e.nativeEvent.layout.y;
+            }}
             onPress={() => handleStartPractice("timed")}
           >
             <View style={[styles.modeIconBox, { backgroundColor: "#EEF2FF" }]}>
@@ -373,7 +401,7 @@ export default function ChapterDetails() {
           >
             <View style={[styles.modeIconBox, { backgroundColor: "#ECFDF5" }]}>
               <Ionicons
-                name="book-open-outline"
+                name="book-outline"
                 size={24}
                 color={COLORS.success}
               />

@@ -36,6 +36,7 @@ const COLORS = {
 
 export default function GroupResultScreen({
   roomCode = "APX-408",
+  isMonitorOnly = false,
   userScore = 84,
   userCorrect = 42,
   userTotal = 50,
@@ -152,47 +153,80 @@ export default function GroupResultScreen({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* User Summary Card */}
-        <LinearGradient
-          colors={isUserPassed ? [COLORS.primary, COLORS.primaryDark] : ["#475569", "#1E293B"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.userCard}
-        >
-          <View style={styles.userCardTop}>
-            <View>
-              <Text style={styles.userCardLabel}>YOUR FINAL RATING</Text>
-              <Text style={styles.userCardScore}>{userScore}%</Text>
+        {/* User Summary Card (Hidden when Host is Monitoring Only) */}
+        {isMonitorOnly ? (
+          <LinearGradient
+            colors={[COLORS.primary, COLORS.primaryDark]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.userCard}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  backgroundColor: "rgba(255,255,255,0.2)",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="eye-outline" size={20} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.userCardLabel}>HOST LIVE MONITOR</Text>
+                <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "800", marginTop: 2 }}>
+                  Room {roomCode} In Progress
+                </Text>
+                <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 12, marginTop: 2 }}>
+                  Rankings update automatically as takers submit.
+                </Text>
+              </View>
             </View>
-            <View style={[styles.statusBadge, isUserPassed ? styles.statusBadgePass : styles.statusBadgeFail]}>
-              <Ionicons
-                name={isUserPassed ? "checkmark-circle" : "alert-circle"}
-                size={14}
-                color={isUserPassed ? COLORS.success : COLORS.danger}
-              />
-              <Text style={[styles.statusBadgeText, isUserPassed ? styles.statusTextPass : styles.statusTextFail]}>
-                {isUserPassed ? "CSC PASSED (80%+)" : "NEEDS IMPROVEMENT"}
-              </Text>
+          </LinearGradient>
+        ) : (
+          <LinearGradient
+            colors={isUserPassed ? [COLORS.primary, COLORS.primaryDark] : ["#475569", "#1E293B"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.userCard}
+          >
+            <View style={styles.userCardTop}>
+              <View>
+                <Text style={styles.userCardLabel}>YOUR FINAL RATING</Text>
+                <Text style={styles.userCardScore}>{userScore}%</Text>
+              </View>
+              <View style={[styles.statusBadge, isUserPassed ? styles.statusBadgePass : styles.statusBadgeFail]}>
+                <Ionicons
+                  name={isUserPassed ? "checkmark-circle" : "alert-circle"}
+                  size={14}
+                  color={isUserPassed ? COLORS.success : COLORS.danger}
+                />
+                <Text style={[styles.statusBadgeText, isUserPassed ? styles.statusTextPass : styles.statusTextFail]}>
+                  {isUserPassed ? "CSC PASSED (80%+)" : "NEEDS IMPROVEMENT"}
+                </Text>
+              </View>
             </View>
-          </View>
 
-          <View style={styles.userCardDivider} />
+            <View style={styles.userCardDivider} />
 
-          <View style={styles.userStatsRow}>
-            <View>
-              <Text style={styles.userStatVal}>{userCorrect}/{userTotal}</Text>
-              <Text style={styles.userStatLbl}>CORRECT</Text>
+            <View style={styles.userStatsRow}>
+              <View>
+                <Text style={styles.userStatVal}>{userCorrect}/{userTotal}</Text>
+                <Text style={styles.userStatLbl}>CORRECT</Text>
+              </View>
+              <View>
+                <Text style={styles.userStatVal}>{formatDuration(userDuration)}</Text>
+                <Text style={styles.userStatLbl}>TIME TAKEN</Text>
+              </View>
+              <View>
+                <Text style={styles.userStatVal}>80%</Text>
+                <Text style={styles.userStatLbl}>CUT-OFF</Text>
+              </View>
             </View>
-            <View>
-              <Text style={styles.userStatVal}>{formatDuration(userDuration)}</Text>
-              <Text style={styles.userStatLbl}>TIME TAKEN</Text>
-            </View>
-            <View>
-              <Text style={styles.userStatVal}>80%</Text>
-              <Text style={styles.userStatLbl}>CUT-OFF</Text>
-            </View>
-          </View>
-        </LinearGradient>
+          </LinearGradient>
+        )}
 
         {/* Batch Class Analytics Summary */}
         {data && (
@@ -301,7 +335,7 @@ export default function GroupResultScreen({
         </View>
 
         {/* Review Answers Action */}
-        {onReviewAnswers && (
+        {!isMonitorOnly && onReviewAnswers && (
           <TouchableOpacity
             style={styles.reviewBtn}
             onPress={onReviewAnswers}

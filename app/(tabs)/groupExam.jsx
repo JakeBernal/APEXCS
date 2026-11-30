@@ -216,6 +216,10 @@ export default function GroupExamScreen() {
   // Active Group Exam Session State
   // { room, questions, isHost, isStarted, answers, currentIndex, timeLeft, initialDuration }
   const [activeSession, setActiveSession] = useState(null);
+  const activeSessionRef = useRef(null);
+  useEffect(() => {
+    activeSessionRef.current = activeSession;
+  }, [activeSession]);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [showQuitModal, setShowQuitModal] = useState(false);
 
@@ -550,7 +554,7 @@ export default function GroupExamScreen() {
       if (unsubscribeRef.current) unsubscribeRef.current();
       unsubscribeRef.current = subscribeToRoomChannel({
         roomCode: room.room_code,
-        participantName: "Instructor",
+        participantName: "Host",
         isHost: true,
         onPresenceSync: ({ activeCount, participants }) => {
           if (typeof activeCount === "number" && activeCount > 0) {
@@ -558,19 +562,43 @@ export default function GroupExamScreen() {
           }
           if (Array.isArray(participants)) {
             const activeStudents = participants.filter(
-              (p) => p.role !== "host" && p.name !== "Instructor"
+              (p) => p.role !== "host" && p.name !== "Host" && p.name !== "Instructor"
             );
             setJoinedStudents(activeStudents);
           }
         },
         onParticipantJoin: (newStudent) => {
-          if (!newStudent || !newStudent.name || newStudent.name === "Instructor") return;
+          if (
+            !newStudent ||
+            !newStudent.name ||
+            newStudent.name === "Host" ||
+            newStudent.name === "Instructor"
+          ) {
+            return;
+          }
           setJoinedStudents((prev) => {
             if (prev.some((s) => s.id === newStudent.id || s.name === newStudent.name)) {
               return prev;
             }
             return [...prev, newStudent];
           });
+        },
+        onSyncRequested: () => {
+          const current = activeSessionRef.current;
+          const activeHostRoom =
+            current?.isHost && current?.isStarted
+              ? { room: current.room, questions: current.questions }
+              : hostCreatedRoom;
+          if (activeHostRoom?.room?.room_code === room.room_code) {
+            const qIds = (activeHostRoom.questions || []).map((q) => q.id);
+            broadcastExamStart(room.room_code, {
+              questionIds: qIds,
+              questions: activeHostRoom.questions,
+              level: room.level,
+              questionCount: (activeHostRoom.questions || []).length,
+              timeLimitMinutes: room.time_limit_minutes,
+            }).catch(() => {});
+          }
         },
       });
 
@@ -597,7 +625,7 @@ export default function GroupExamScreen() {
     }
   };
 
-  const handleStartExamAsHost = async () => {
+  const handleStartExamAsHost = async (monitorOnly = false) => {
     if (!hostCreatedRoom) return;
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -613,6 +641,14 @@ export default function GroupExamScreen() {
       questionCount: hostCreatedRoom.questions.length,
       timeLimitMinutes: hostCreatedRoom.room.time_limit_minutes,
     });
+
+    if (monitorOnly) {
+      setViewingLeaderboard({
+        roomCode: hostCreatedRoom.room.room_code,
+        isMonitorOnly: true,
+      });
+      return;
+    }
 
     const durationSecs = (hostCreatedRoom.room.time_limit_minutes || 45) * 60;
     setActiveSession({
@@ -693,7 +729,7 @@ export default function GroupExamScreen() {
       await submitGroupExamScore({
         roomId: room.id,
         roomCode: room.room_code,
-        displayName: activeSession.isHost ? "Instructor" : currentUserName,
+        displayName: activeSession.isHost ? "Host" : currentUserName,
         results,
         durationSeconds,
       });
@@ -767,7 +803,7 @@ export default function GroupExamScreen() {
 
           <View style={styles.lobbyWaitingBox}>
             <ActivityIndicator size="small" color={COLORS.primary} />
-            <Text style={styles.lobbyWaitingText}>Waiting for instructor to start the exam...</Text>
+            <Text style={styles.lobbyWaitingText}>Waiting for host to start the exam...</Text>
           </View>
 
           <TouchableOpacity
@@ -845,6 +881,7 @@ export default function GroupExamScreen() {
     return (
       <GroupResultScreen
         roomCode={viewingLeaderboard.roomCode}
+        isMonitorOnly={Boolean(viewingLeaderboard.isMonitorOnly)}
         userScore={viewingLeaderboard.userScore}
         userCorrect={viewingLeaderboard.userCorrect}
         userTotal={viewingLeaderboard.userTotal}
@@ -999,10 +1036,12 @@ export default function GroupExamScreen() {
                   onPress={() => {
                     Haptics.selectionAsync().catch(() => {});
                     setSelectedLevel(track.id);
-                    if (track.id === "Sub-Professional" && selectedItemCount === 170) {
-                      setSelectedItemCount(160);
-                    } else if (track.id === "Professional" && selectedItemCount === 160) {
-                      setSelectedItemCount(170);
+                    if (track.id === "Sub-Professional") {
+                      if (selectedItemCount === 170) setSelectedItemCount(160);
+                      if (selectedTimeLimit === 180) setSelectedTimeLimit(120);
+                    } else if (track.id === "Professional") {
+                      if (selectedItemCount === 160) setSelectedItemCount(170);
+                      if (selectedTimeLimit === 120) setSelectedTimeLimit(180);
                     }
                   }}
                   activeOpacity={0.8}
@@ -1048,7 +1087,7 @@ export default function GroupExamScreen() {
             <View style={styles.selectorItem}>
               <Text style={styles.configLabel}>TIME LIMIT</Text>
               <View style={styles.optionRow}>
-                {[25, 45, 90].map((mins) => {
+                {(selectedLevel === "Sub-Professional" ? [25, 45, 120] : [25, 45, 180]).map((mins) => {
                   const isSelected = selectedTimeLimit === mins;
                   return (
                     <TouchableOpacity
@@ -1478,7 +1517,7 @@ export default function GroupExamScreen() {
             {/* Start Examination Action */}
             <TouchableOpacity
               style={styles.startExamBtn}
-              onPress={handleStartExamAsHost}
+              onPress={() => handleStartExamAsHost(false)}
               activeOpacity={0.88}
               accessibilityRole="button"
             >
@@ -1489,8 +1528,31 @@ export default function GroupExamScreen() {
                 style={styles.startExamGradient}
               >
                 <Ionicons name="play" size={18} color="#FFFFFF" />
-                <Text style={styles.startExamBtnText}>Start Standardized Exam</Text>
+                <Text style={styles.startExamBtnText}>Start &amp; Take Exam</Text>
               </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={{
+                marginTop: 10,
+                minHeight: 46,
+                borderRadius: 14,
+                borderWidth: 1.5,
+                borderColor: COLORS.primary,
+                backgroundColor: COLORS.primaryBg,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+              }}
+              onPress={() => handleStartExamAsHost(true)}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+            >
+              <Ionicons name="eye-outline" size={18} color={COLORS.primary} />
+              <Text style={{ fontSize: 14, fontWeight: "700", color: COLORS.primary }}>
+                Start &amp; Monitor Only
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

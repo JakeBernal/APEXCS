@@ -12,6 +12,7 @@ import {
   Pressable,
   ActivityIndicator,
   BackHandler,
+  Linking,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,6 +38,7 @@ import {
   getUserAvatar,
 } from "../../lib/avatarHelper";
 import { getCategoryConfig } from "../../lib/curriculum";
+import { checkForAppUpdate } from "../../lib/appUpdateHelper";
 
 const { width } = Dimensions.get("window");
 
@@ -203,6 +205,38 @@ export default function Dashboard() {
       );
     }
   };
+
+  const hasCheckedUpdateRef = useRef(false);
+
+  useEffect(() => {
+    if (hasCheckedUpdateRef.current) return;
+    hasCheckedUpdateRef.current = true;
+
+    checkForAppUpdate().then((res) => {
+      if (!res?.hasUpdate || !res?.downloadUrl) return;
+      const buttons = res.forceUpdate
+        ? [
+            {
+              text: "Download Update",
+              onPress: () => Linking.openURL(res.downloadUrl).catch(() => {}),
+            },
+          ]
+        : [
+            { text: "Later", style: "cancel" },
+            {
+              text: "Download Update",
+              onPress: () => Linking.openURL(res.downloadUrl).catch(() => {}),
+            },
+          ];
+
+      Alert.alert(
+        `Update Available (v${res.latestVersion})`,
+        `${res.releaseNotes}\n\nInstalled: v${res.currentVersion}`,
+        buttons,
+        { cancelable: !res.forceUpdate }
+      );
+    });
+  }, []);
 
   /*
    * Prevent hardware back button on Dashboard from returning to Login / Get Started.
