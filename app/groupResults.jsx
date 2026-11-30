@@ -37,16 +37,38 @@ const COLORS = {
 export default function GroupResultScreen({
   roomCode = "APX-408",
   isMonitorOnly = false,
+  startedAt = null,
+  timeLimitMinutes = 45,
+  activeCount = null,
   userScore = 84,
   userCorrect = 42,
   userTotal = 50,
   userDuration = 1520,
+  onTakeExam = null,
   onReviewAnswers,
   onClose,
 }) {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
+  const [monitorSecondsLeft, setMonitorSecondsLeft] = useState(() => {
+    const total = (timeLimitMinutes || 45) * 60;
+    if (!startedAt) return total;
+    const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+    return Math.max(0, total - elapsed);
+  });
+
+  useEffect(() => {
+    if (!isMonitorOnly || !startedAt) return;
+    const total = (timeLimitMinutes || 45) * 60;
+    const tick = () => {
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      setMonitorSecondsLeft(Math.max(0, total - elapsed));
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [isMonitorOnly, startedAt, timeLimitMinutes]);
 
   const loadLeaderboard = useCallback(async () => {
     try {
@@ -183,6 +205,43 @@ export default function GroupResultScreen({
                   Rankings update automatically as takers submit.
                 </Text>
               </View>
+            </View>
+
+            <View style={styles.userCardDivider} />
+
+            <View style={styles.userStatsRow}>
+              <View>
+                <Text style={styles.userStatVal}>{formatDuration(monitorSecondsLeft)}</Text>
+                <Text style={styles.userStatLbl}>TIME LEFT</Text>
+              </View>
+              {typeof activeCount === "number" && (
+                <View>
+                  <Text style={styles.userStatVal}>{activeCount}</Text>
+                  <Text style={styles.userStatLbl}>ACTIVE IN ROOM</Text>
+                </View>
+              )}
+              {onTakeExam && (
+                <TouchableOpacity
+                  onPress={onTakeExam}
+                  activeOpacity={0.85}
+                  style={{
+                    backgroundColor: "#FFFFFF",
+                    paddingHorizontal: 14,
+                    paddingVertical: 10,
+                    minHeight: 44,
+                    borderRadius: 12,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Ionicons name="play" size={14} color={COLORS.primaryDark} />
+                  <Text style={{ fontSize: 13, fontWeight: "800", color: COLORS.primaryDark }}>
+                    Take Exam
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           </LinearGradient>
         ) : (

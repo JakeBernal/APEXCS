@@ -646,6 +646,8 @@ export default function GroupExamScreen() {
       setViewingLeaderboard({
         roomCode: hostCreatedRoom.room.room_code,
         isMonitorOnly: true,
+        startedAt: Date.now(),
+        timeLimitMinutes: hostCreatedRoom.room.time_limit_minutes || 45,
       });
       return;
     }
@@ -882,10 +884,35 @@ export default function GroupExamScreen() {
       <GroupResultScreen
         roomCode={viewingLeaderboard.roomCode}
         isMonitorOnly={Boolean(viewingLeaderboard.isMonitorOnly)}
+        startedAt={viewingLeaderboard.startedAt}
+        timeLimitMinutes={viewingLeaderboard.timeLimitMinutes}
+        activeCount={activeRoomCount}
         userScore={viewingLeaderboard.userScore}
         userCorrect={viewingLeaderboard.userCorrect}
         userTotal={viewingLeaderboard.userTotal}
         userDuration={viewingLeaderboard.userDuration}
+        onTakeExam={
+          viewingLeaderboard.isMonitorOnly && hostCreatedRoom
+            ? () => {
+                const totalSecs = (viewingLeaderboard.timeLimitMinutes || 45) * 60;
+                const elapsed = viewingLeaderboard.startedAt
+                  ? Math.floor((Date.now() - viewingLeaderboard.startedAt) / 1000)
+                  : 0;
+                const remaining = Math.max(10, totalSecs - elapsed);
+                setViewingLeaderboard(null);
+                setActiveSession({
+                  room: hostCreatedRoom.room,
+                  questions: hostCreatedRoom.questions,
+                  isHost: true,
+                  isStarted: true,
+                  answers: {},
+                  currentIndex: 0,
+                  timeLeft: remaining,
+                  initialDuration: totalSecs,
+                });
+              }
+            : null
+        }
         onReviewAnswers={() => {
           Alert.alert("Review Mode", "Answer key and full question review are saved in your History tab.");
         }}
