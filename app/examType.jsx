@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
@@ -24,6 +24,9 @@ export default function ExamType() {
   const [showMode, setShowMode] = useState(false);
   const [selectedMode, setSelectedMode] = useState("review");
   const [expandedIndex, setExpandedIndex] = useState(null);
+  const scrollViewRef = useRef(null);
+  const cardPositionsRef = useRef({});
+  const scrollTimerRef = useRef(null);
   const [selectedSubject, setSelectedSubject] = useState(null);
   const [selectedChapter, setSelectedChapter] = useState(null);
   const [selectedQuestionCount, setSelectedQuestionCount] = useState(30);
@@ -80,9 +83,24 @@ export default function ExamType() {
    */
 
   const toggleExpand = (index) => {
-    setExpandedIndex(
-      expandedIndex === index ? null : index
-    );
+    const isExpanding = expandedIndex !== index;
+    setExpandedIndex(isExpanding ? index : null);
+
+    if (scrollTimerRef.current) {
+      clearTimeout(scrollTimerRef.current);
+    }
+
+    if (isExpanding) {
+      scrollTimerRef.current = setTimeout(() => {
+        requestAnimationFrame(() => {
+          const cardY = cardPositionsRef.current[index] ?? 0;
+          scrollViewRef.current?.scrollTo({
+            y: Math.max(0, cardY - 16),
+            animated: true,
+          });
+        });
+      }, 160);
+    }
   };
 
   const isAllCategories = !selectedSubject && !selectedChapter;
@@ -146,6 +164,7 @@ export default function ExamType() {
   ) : (
     <View style={styles.container}>
       <ScrollView
+        ref={scrollViewRef}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 20 }}
@@ -284,6 +303,9 @@ export default function ExamType() {
             <View
               key={index}
               style={styles.subjectCard}
+              onLayout={(e) => {
+                cardPositionsRef.current[index] = e.nativeEvent.layout.y;
+              }}
             >
               <TouchableOpacity
                 style={styles.subjectCardHeader}

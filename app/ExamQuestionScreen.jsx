@@ -1091,7 +1091,11 @@ export default function ExamQuestionScreen({
                   </Text>
                   {question.imageUrl ? (
                     <Image
-                      source={{ uri: question.imageUrl }}
+                      source={
+                        typeof question.imageUrl === "number"
+                          ? question.imageUrl
+                          : { uri: question.imageUrl }
+                      }
                       style={{
                         width: "100%",
                         height: 150,
@@ -1213,7 +1217,11 @@ export default function ExamQuestionScreen({
 
           {question.imageUrl ? (
             <Image
-              source={{ uri: question.imageUrl }}
+              source={
+                typeof question.imageUrl === "number"
+                  ? question.imageUrl
+                  : { uri: question.imageUrl }
+              }
               style={{
                 width: "100%",
                 height: 190,
