@@ -51,6 +51,14 @@ const isFullMock = (attempt) => {
   return false;
 };
 
+// Helper: Identifies if an attempt is a Group Exam
+const isGroupExam = (attempt) => {
+  if (!attempt) return false;
+  const title = (attempt.subject_title || "").trim().toLowerCase();
+  const mode = (attempt.mode || "").trim().toLowerCase();
+  return title.startsWith("group exam") || title.includes("apx-") || mode === "group";
+};
+
 // Helper: Canonical category name
 const getAttemptCategoryName = (attempt) => {
   if (isFullMock(attempt)) return "Full Mock Exam";
@@ -90,6 +98,7 @@ export default function Stats() {
     if (
       categoryFilter !== "__all_categories__" &&
       categoryFilter !== "__mock_exam__" &&
+      categoryFilter !== "__group_exam__" &&
       categoryFilter !== "Full Mock Exam"
     ) {
       setCategoryFilter("__all_categories__");
@@ -164,7 +173,7 @@ export default function Stats() {
 
     const subjectSet = new Set();
     relevantAttempts.forEach((a) => {
-      if (!isFullMock(a)) {
+      if (!isFullMock(a) && !isGroupExam(a)) {
         const cat = getAttemptCategoryName(a);
         if (cat && cat !== "Full Mock Exam") {
           subjectSet.add(cat);
@@ -227,6 +236,11 @@ export default function Stats() {
         categoryFilter === "Full Mock Exam"
       ) {
         return isFullMock(attempt);
+      }
+
+      // Group Exam filter
+      if (categoryFilter === "__group_exam__") {
+        return isGroupExam(attempt);
       }
 
       // Individual subject (exclude full mock exams)
@@ -587,13 +601,43 @@ export default function Stats() {
               }
             />
             <Text
+              numberOfLines={1}
               style={[
                 styles.subFilterPillText,
                 (categoryFilter === "__mock_exam__" || categoryFilter === "Full Mock Exam") &&
                   styles.subFilterPillTextActive,
               ]}
             >
-              Full Mock Exam
+              Full Mock
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.subFilterPill,
+              categoryFilter === "__group_exam__" && styles.subFilterPillActive,
+            ]}
+            onPress={() => {
+              setCategoryFilter("__group_exam__");
+              setCategoryDropdownOpen(false);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: categoryFilter === "__group_exam__" }}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+          >
+            <Ionicons
+              name="people-outline"
+              size={14}
+              color={categoryFilter === "__group_exam__" ? "#FFFFFF" : COLORS.primary}
+            />
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.subFilterPillText,
+                categoryFilter === "__group_exam__" && styles.subFilterPillTextActive,
+              ]}
+            >
+              Group Exam
             </Text>
           </TouchableOpacity>
         </View>
@@ -1182,9 +1226,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 5,
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
+    minHeight: 44,
     borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,

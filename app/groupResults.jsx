@@ -12,6 +12,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "../lib/supabase";
 import { getRoomLeaderboard } from "../lib/groupExamManager";
 import { PASS_THRESHOLD } from "../lib/curriculum";
 
@@ -58,22 +60,55 @@ export default function GroupResultScreen({
 
   useEffect(() => {
     let cancelled = false;
-    getRoomLeaderboard(roomCode)
-      .then((res) => {
-        if (!cancelled) {
-          setData(res);
-        }
+    const cleanCode = (roomCode || "").trim().toUpperCase();
+
+    const fetchLatest = () => {
+      getRoomLeaderboard(cleanCode)
+        .then((res) => {
+          if (!cancelled) setData(res);
+        })
+        .catch((err) => {
+          console.warn("Failed to load group leaderboard:", err);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    };
+
+    fetchLatest();
+
+    // Listen for live score submissions from other takers in the same room
+    const channel = supabase
+      .channel(`room_${cleanCode}`)
+      .on("broadcast", { event: "score_submitted" }, async ({ payload }) => {
+        if (!payload || cancelled) return;
+        try {
+          const raw = await AsyncStorage.getItem("@apex_group_leaderboards_v1");
+          const boards = raw ? JSON.parse(raw) : {};
+          const list = boards[cleanCode] || [];
+          const exists = list.some(
+            (p) =>
+              p.display_name === payload.display_name &&
+              p.score === payload.score &&
+              p.duration_seconds === payload.duration_seconds
+          );
+          if (!exists) {
+            list.push(payload);
+            boards[cleanCode] = list;
+            await AsyncStorage.setItem("@apex_group_leaderboards_v1", JSON.stringify(boards));
+          }
+        } catch {}
+        fetchLatest();
       })
-      .catch((err) => {
-        console.warn("Failed to load group leaderboard:", err);
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
+      .subscribe();
+
+    // Also poll every 5 seconds while viewing leaderboard so late finishers appear automatically
+    const pollTimer = setInterval(fetchLatest, 5000);
+
     return () => {
       cancelled = true;
+      clearInterval(pollTimer);
+      supabase.removeChannel(channel);
     };
   }, [roomCode]);
 
@@ -216,6 +251,25 @@ export default function GroupResultScreen({
                         <Text style={[styles.rankText, { color: rankColor }]}>
                           #{index + 1}
                         </Text>
+                      </View>
+
+                      {/* Taker User Icon */}
+                      <View
+                        style={{
+                          width: 34,
+                          height: 34,
+                          borderRadius: 17,
+                          backgroundColor: isTop3 ? `${rankColor}20` : "#EFF6FF",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          marginRight: 10,
+                        }}
+                      >
+                        <Ionicons
+                          name="person"
+                          size={16}
+                          color={isTop3 ? rankColor : COLORS.primary}
+                        />
                       </View>
 
                       {/* Name & Duration */}

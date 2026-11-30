@@ -1000,8 +1000,8 @@ export default function GroupExamScreen() {
                     Haptics.selectionAsync().catch(() => {});
                     setSelectedLevel(track.id);
                     if (track.id === "Sub-Professional" && selectedItemCount === 170) {
-                      setSelectedItemCount(165);
-                    } else if (track.id === "Professional" && selectedItemCount === 165) {
+                      setSelectedItemCount(160);
+                    } else if (track.id === "Professional" && selectedItemCount === 160) {
                       setSelectedItemCount(170);
                     }
                   }}
@@ -1025,7 +1025,7 @@ export default function GroupExamScreen() {
             <View style={styles.selectorItem}>
               <Text style={styles.configLabel}>ITEMS</Text>
               <View style={styles.optionRow}>
-                {(selectedLevel === "Sub-Professional" ? [20, 50, 165] : [20, 50, 170]).map((count) => {
+                {(selectedLevel === "Sub-Professional" ? [20, 50, 160] : [20, 50, 170]).map((count) => {
                   const isSelected = selectedItemCount === count;
                   return (
                     <TouchableOpacity

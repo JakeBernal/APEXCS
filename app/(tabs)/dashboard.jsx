@@ -728,6 +728,7 @@ export default function Dashboard() {
             DAILY STUDY TASK & REMINDER CARD
             ===================================================== */}
         {!reminderDismissed &&
+          !dailyProgress.isCompleted &&
           reminderSettings?.enabled &&
           isReminderDueToday(reminderSettings) && (
             <View style={styles.taskCard}>
