@@ -9,11 +9,13 @@ import {
   ScrollView,
   ActivityIndicator,
   Pressable,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { Image } from "expo-image";
+import { SvgUri } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import AudioReaderButton from "../components/AudioReaderButton";
@@ -39,6 +41,226 @@ function formatTime(totalSeconds) {
   const pad = (n) => String(n).padStart(2, "0");
 
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+function QuestionDiagram({ imageUrl, height = 130, style }) {
+  const [zoomVisible, setZoomVisible] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1);
+  const { width: windowWidth } = useWindowDimensions();
+
+  if (!imageUrl) return null;
+
+  const isSvg = typeof imageUrl === "string" && /\.svg(\?.*)?$/i.test(imageUrl);
+  const baseStyle = {
+    width: "100%",
+    height,
+    borderRadius: 14,
+    backgroundColor: isSvg ? "transparent" : "#F8FAFC",
+    overflow: "hidden",
+  };
+
+  const openZoomModal = () => {
+    setZoomScale(1);
+    setZoomVisible(true);
+  };
+
+  const closeZoomModal = () => {
+    setZoomVisible(false);
+    setZoomScale(1);
+  };
+
+  const adjustZoom = (delta) => {
+    setZoomScale((prev) => Math.min(3, Math.max(1, Number((prev + delta).toFixed(1)))));
+  };
+
+  const renderGraphic = (targetHeight) =>
+    isSvg ? (
+      <SvgUri
+        width="100%"
+        height={targetHeight}
+        uri={imageUrl}
+        onError={(err) =>
+          console.log("[ExamQuestionScreen] SVG load error:", imageUrl, err?.message || err)
+        }
+      />
+    ) : (
+      <Image
+        source={typeof imageUrl === "number" ? imageUrl : { uri: imageUrl }}
+        style={{ width: "100%", height: targetHeight }}
+        contentFit="contain"
+        transition={150}
+        onError={(e) =>
+          console.log("[ExamQuestionScreen] Image load error:", imageUrl, e?.error)
+        }
+      />
+    );
+
+  const zoomedWidth = Math.max(260, windowWidth - 32) * zoomScale;
+  const zoomedHeight = 260 * zoomScale;
+
+  return (
+    <>
+      <Pressable
+        onPress={openZoomModal}
+        accessibilityRole="button"
+        accessibilityLabel="Enlarge question diagram"
+        style={({ pressed }) => [
+          { opacity: pressed ? 0.88 : 1 },
+          style,
+        ]}
+      >
+        <View style={baseStyle}>{renderGraphic(height)}</View>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            marginTop: 4,
+            gap: 4,
+          }}
+        >
+          <Ionicons name="expand-outline" size={12} color="#64748B" />
+          <Text style={{ fontSize: 11, color: "#64748B", fontWeight: "500" }}>
+            Tap to zoom
+          </Text>
+        </View>
+      </Pressable>
+
+      <Modal
+        visible={zoomVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closeZoomModal}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(15, 23, 42, 0.94)",
+            paddingTop: 48,
+            paddingBottom: 24,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              paddingHorizontal: 16,
+              marginBottom: 12,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <TouchableOpacity
+                onPress={() => adjustZoom(-0.5)}
+                disabled={zoomScale <= 1}
+                accessibilityRole="button"
+                accessibilityLabel="Zoom out"
+                style={{
+                  minWidth: 44,
+                  minHeight: 44,
+                  borderRadius: 22,
+                  backgroundColor: "rgba(255, 255, 255, 0.16)",
+                  opacity: zoomScale <= 1 ? 0.45 : 1,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Ionicons name="remove" size={22} color="#FFFFFF" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => setZoomScale((prev) => (prev === 1 ? 2 : 1))}
+                accessibilityRole="button"
+                accessibilityLabel="Toggle zoom level"
+                style={{
+                  minWidth: 56,
+                  minHeight: 44,
+                  paddingHorizontal: 12,
+                  borderRadius: 22,
+                  backgroundColor: "rgba(255, 255, 255, 0.16)",
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13 }}>
+                  {zoomScale.toFixed(1)}x
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => adjustZoom(0.5)}
+                disabled={zoomScale >= 3}
+                accessibilityRole="button"
+                accessibilityLabel="Zoom in"
+                style={{
+                  minWidth: 44,
+                  minHeight: 44,
+                  borderRadius: 22,
+                  backgroundColor: "rgba(255, 255, 255, 0.16)",
+                  opacity: zoomScale >= 3 ? 0.45 : 1,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Ionicons name="add" size={22} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              onPress={closeZoomModal}
+              accessibilityRole="button"
+              accessibilityLabel="Close enlarged diagram"
+              style={{
+                minWidth: 44,
+                minHeight: 44,
+                borderRadius: 22,
+                backgroundColor: "rgba(255, 255, 255, 0.16)",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Ionicons name="close" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: "center",
+              alignItems: zoomScale > 1 ? "flex-start" : "center",
+              paddingHorizontal: 16,
+            }}
+            showsVerticalScrollIndicator={zoomScale > 1}
+          >
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={zoomScale > 1}
+              contentContainerStyle={{
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Pressable
+                onPress={() => setZoomScale((prev) => (prev >= 2 ? 1 : 2))}
+                style={{
+                  width: zoomedWidth,
+                  height: zoomedHeight,
+                  backgroundColor: isSvg ? "transparent" : "#FFFFFF",
+                  borderRadius: 16,
+                  padding: isSvg ? 0 : 12,
+                  overflow: "hidden",
+                  justifyContent: "center",
+                }}
+              >
+                {renderGraphic(zoomedHeight)}
+              </Pressable>
+            </ScrollView>
+          </ScrollView>
+        </View>
+      </Modal>
+    </>
+  );
 }
 
 function FlashcardIntro({ onStart, onBack }) {
@@ -1089,24 +1311,11 @@ export default function ExamQuestionScreen({
                   <Text style={styles.flashcardText}>
                     {question.question}
                   </Text>
-                  {question.imageUrl ? (
-                    <Image
-                      source={
-                        typeof question.imageUrl === "number"
-                          ? question.imageUrl
-                          : { uri: question.imageUrl }
-                      }
-                      style={{
-                        width: "100%",
-                        height: 150,
-                        borderRadius: 12,
-                        backgroundColor: "#F8FAFC",
-                        marginTop: 12,
-                      }}
-                      contentFit="contain"
-                      transition={150}
-                    />
-                  ) : null}
+                  <QuestionDiagram
+                    imageUrl={question.imageUrl}
+                    height={110}
+                    style={{ marginTop: 10 }}
+                  />
                 </View>
 
                 <View style={styles.flipHintRow}>
@@ -1215,26 +1424,11 @@ export default function ExamQuestionScreen({
             {question.question}
           </Text>
 
-          {question.imageUrl ? (
-            <Image
-              source={
-                typeof question.imageUrl === "number"
-                  ? question.imageUrl
-                  : { uri: question.imageUrl }
-              }
-              style={{
-                width: "100%",
-                height: 190,
-                borderRadius: 14,
-                backgroundColor: "#F8FAFC",
-                borderWidth: 1,
-                borderColor: "#E2E8F0",
-                marginBottom: 16,
-              }}
-              contentFit="contain"
-              transition={150}
-            />
-          ) : null}
+          <QuestionDiagram
+            imageUrl={question.imageUrl}
+            height={130}
+            style={{ marginBottom: 14 }}
+          />
 
           <View style={styles.choicesWrapper}>
             {question.choices.map((choice, i) => {
