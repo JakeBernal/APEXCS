@@ -26,6 +26,7 @@ import {
 } from "../lib/speechHelper";
 import {
   playCorrectSound,
+  playTapSound,
   unloadCorrectSound,
   preloadCorrectSound,
 } from "../lib/soundHelper";
@@ -747,6 +748,7 @@ export default function ExamQuestionScreen({
   ========================================================= */
 
   const goPrev = () => {
+    playTapSound();
     stopSpeaking();
     setIsSpeaking(false);
     setFlipped(false);
@@ -761,6 +763,7 @@ export default function ExamQuestionScreen({
   ========================================================= */
 
   const goNext = () => {
+    playTapSound();
     stopSpeaking();
     setIsSpeaking(false);
     setFlipped(false);
@@ -796,6 +799,7 @@ export default function ExamQuestionScreen({
   ========================================================= */
 
   const jumpToQuestion = (index) => {
+    playTapSound();
     stopSpeaking();
     setIsSpeaking(false);
     setFlipped(false);
@@ -833,6 +837,8 @@ export default function ExamQuestionScreen({
 
     if (knewIt) {
       playCorrectSound();
+    } else {
+      playTapSound();
     }
 
     setAnswers((prev) => ({
@@ -876,9 +882,11 @@ export default function ExamQuestionScreen({
         Haptics.notificationAsync(
           Haptics.NotificationFeedbackType.Warning
         ).catch(() => {});
+        playTapSound({ withHaptic: false });
       }
     } else {
       Haptics.selectionAsync().catch(() => {});
+      playTapSound({ withHaptic: false });
     }
 
     setAnswers((prev) => ({

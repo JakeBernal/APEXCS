@@ -7,6 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Platform,
+  Modal,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -16,6 +17,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "../lib/supabase";
 import { getRoomLeaderboard } from "../lib/groupExamManager";
 import { PASS_THRESHOLD } from "../lib/curriculum";
+import { playTapSound } from "../lib/soundHelper";
 
 const COLORS = {
   primary: "#386BF6",
@@ -42,8 +44,11 @@ export default function GroupResultScreen({
   activeCount = null,
   userScore = 84,
   userCorrect = 42,
+  userWrong = null,
+  userSkipped = null,
   userTotal = 50,
   userDuration = 1520,
+  subjectBreakdown = [],
   onTakeExam = null,
   onReviewAnswers,
   onClose,
@@ -51,6 +56,7 @@ export default function GroupResultScreen({
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
+  const [showImprovementModal, setShowImprovementModal] = useState(false);
   const [monitorSecondsLeft, setMonitorSecondsLeft] = useState(() => {
     const total = (timeLimitMinutes || 45) * 60;
     if (!startedAt) return total;
@@ -256,16 +262,32 @@ export default function GroupResultScreen({
                 <Text style={styles.userCardLabel}>YOUR FINAL RATING</Text>
                 <Text style={styles.userCardScore}>{userScore}%</Text>
               </View>
-              <View style={[styles.statusBadge, isUserPassed ? styles.statusBadgePass : styles.statusBadgeFail]}>
-                <Ionicons
-                  name={isUserPassed ? "checkmark-circle" : "alert-circle"}
-                  size={14}
-                  color={isUserPassed ? COLORS.success : COLORS.danger}
-                />
-                <Text style={[styles.statusBadgeText, isUserPassed ? styles.statusTextPass : styles.statusTextFail]}>
-                  {isUserPassed ? "CSC PASSED (80%+)" : "NEEDS IMPROVEMENT"}
-                </Text>
-              </View>
+              {isUserPassed ? (
+                <View style={[styles.statusBadge, styles.statusBadgePass]}>
+                  <Ionicons name="checkmark-circle" size={14} color={COLORS.success} />
+                  <Text style={[styles.statusBadgeText, styles.statusTextPass]}>
+                    CSC PASSED (80%+)
+                  </Text>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={[styles.statusBadge, styles.statusBadgeFail]}
+                  onPress={() => {
+                    playTapSound();
+                    setShowImprovementModal(true);
+                  }}
+                  activeOpacity={0.8}
+                  hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="View topics that need improvement"
+                >
+                  <Ionicons name="alert-circle" size={14} color={COLORS.danger} />
+                  <Text style={[styles.statusBadgeText, styles.statusTextFail]}>
+                    NEEDS IMPROVEMENT
+                  </Text>
+                  <Ionicons name="chevron-forward" size={13} color={COLORS.danger} />
+                </TouchableOpacity>
+              )}
             </View>
 
             <View style={styles.userCardDivider} />
@@ -406,6 +428,235 @@ export default function GroupResultScreen({
           </TouchableOpacity>
         )}
       </ScrollView>
+
+      {/* Personal Focus Areas Modal */}
+      <Modal
+        visible={showImprovementModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowImprovementModal(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(15, 23, 42, 0.55)",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: COLORS.card,
+              borderRadius: 20,
+              padding: 20,
+              maxHeight: "78%",
+            }}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: 12,
+              }}
+            >
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={{ fontSize: 18, fontWeight: "700", color: COLORS.text }}>
+                  Performance Stats & Focus Areas
+                </Text>
+                <Text style={{ fontSize: 13, color: COLORS.muted, marginTop: 2 }}>
+                  Your score: {userScore}% vs. Class Avg: {data?.avgScore ?? userScore}%
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowImprovementModal(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close performance stats"
+                style={{
+                  minWidth: 44,
+                  minHeight: 44,
+                  borderRadius: 22,
+                  backgroundColor: COLORS.bg,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Ionicons name="close" size={20} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Quick Stat Pills */}
+            <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+              <View style={{ flex: 1, backgroundColor: COLORS.successBg, borderRadius: 10, paddingVertical: 8, alignItems: "center" }}>
+                <Text style={{ fontSize: 15, fontWeight: "800", color: COLORS.success }}>{userCorrect}</Text>
+                <Text style={{ fontSize: 10, fontWeight: "700", color: COLORS.muted }}>CORRECT</Text>
+              </View>
+              <View style={{ flex: 1, backgroundColor: COLORS.dangerBg, borderRadius: 10, paddingVertical: 8, alignItems: "center" }}>
+                <Text style={{ fontSize: 15, fontWeight: "800", color: COLORS.danger }}>
+                  {userWrong ?? Math.max(0, userTotal - userCorrect - (userSkipped || 0))}
+                </Text>
+                <Text style={{ fontSize: 10, fontWeight: "700", color: COLORS.muted }}>WRONG</Text>
+              </View>
+              <View style={{ flex: 1, backgroundColor: COLORS.bg, borderRadius: 10, paddingVertical: 8, alignItems: "center" }}>
+                <Text style={{ fontSize: 15, fontWeight: "800", color: COLORS.text }}>{userSkipped ?? 0}</Text>
+                <Text style={{ fontSize: 10, fontWeight: "700", color: COLORS.muted }}>SKIPPED</Text>
+              </View>
+              <View style={{ flex: 1, backgroundColor: "#EFF6FF", borderRadius: 10, paddingVertical: 8, alignItems: "center" }}>
+                <Text style={{ fontSize: 15, fontWeight: "800", color: COLORS.primary }}>
+                  {userTotal > 0 ? `${Math.round(userDuration / userTotal)}s` : "0s"}
+                </Text>
+                <Text style={{ fontSize: 10, fontWeight: "700", color: COLORS.muted }}>AVG PACE</Text>
+              </View>
+            </View>
+
+            {/* Gap to Passing Banner */}
+            <View
+              style={{
+                backgroundColor: "#FFFBEB",
+                borderWidth: 1,
+                borderColor: "#FDE68A",
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                marginBottom: 12,
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: "600", color: "#92400E" }}>
+                Need +{Math.max(0, Math.ceil((userTotal * PASS_THRESHOLD) / 100) - userCorrect)} more correct answer(s) to reach the {PASS_THRESHOLD}% CSC passing cut-off.
+              </Text>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} style={{ marginBottom: 14 }}>
+              {Array.isArray(subjectBreakdown) && subjectBreakdown.length > 0 ? (
+                [...subjectBreakdown]
+                  .map((item) => {
+                    const total = Number(item?.total || 0);
+                    const correct = Number(item?.correct || 0);
+                    const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+                    return { ...item, total, correct, pct };
+                  })
+                  .sort((a, b) => a.pct - b.pct)
+                  .map((subj, idx) => {
+                    const isBelowPass = subj.pct < PASS_THRESHOLD;
+                    return (
+                      <View
+                        key={`${subj.title || "subject"}-${idx}`}
+                        style={{
+                          padding: 12,
+                          borderRadius: 12,
+                          backgroundColor: isBelowPass ? COLORS.dangerBg : COLORS.successBg,
+                          marginBottom: 10,
+                          borderWidth: 1,
+                          borderColor: isBelowPass ? "#FECACA" : "#A7F3D0",
+                        }}
+                      >
+                        <View
+                          style={{
+                            flexDirection: "row",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 14,
+                              fontWeight: "700",
+                              color: COLORS.text,
+                              flex: 1,
+                              paddingRight: 8,
+                            }}
+                          >
+                            {subj.title || "Subject"}
+                          </Text>
+                          <Text
+                            style={{
+                              fontSize: 14,
+                              fontWeight: "700",
+                              color: isBelowPass ? COLORS.danger : COLORS.success,
+                            }}
+                          >
+                            {subj.pct}% ({subj.correct}/{subj.total})
+                          </Text>
+                        </View>
+                        {/* Accuracy Progress Bar */}
+                        <View
+                          style={{
+                            height: 6,
+                            borderRadius: 3,
+                            backgroundColor: "rgba(15, 23, 42, 0.08)",
+                            marginTop: 8,
+                            overflow: "hidden",
+                          }}
+                        >
+                          <View
+                            style={{
+                              width: `${Math.max(4, Math.min(100, subj.pct))}%`,
+                              height: "100%",
+                              borderRadius: 3,
+                              backgroundColor: isBelowPass ? COLORS.danger : COLORS.success,
+                            }}
+                          />
+                        </View>
+                        {Array.isArray(subj.chapters) && subj.chapters.length > 0 && (
+                          <View style={{ marginTop: 6, gap: 3 }}>
+                            {[...subj.chapters]
+                              .map((ch) => {
+                                const chTotal = Number(ch?.total || 0);
+                                const chCorrect = Number(ch?.correct || 0);
+                                const chPct =
+                                  chTotal > 0 ? Math.round((chCorrect / chTotal) * 100) : 0;
+                                return { ...ch, chTotal, chCorrect, chPct };
+                              })
+                              .filter((ch) => ch.chTotal > 0 && ch.chPct < PASS_THRESHOLD)
+                              .sort((a, b) => a.chPct - b.chPct)
+                              .map((ch, cIdx) => (
+                                <Text
+                                  key={`${ch.title}-${cIdx}`}
+                                  style={{ fontSize: 12, color: "#475569" }}
+                                >
+                                  • {ch.title}: {ch.chPct}% ({ch.chCorrect}/{ch.chTotal})
+                                </Text>
+                              ))}
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })
+              ) : (
+                <View
+                  style={{
+                    padding: 14,
+                    borderRadius: 12,
+                    backgroundColor: COLORS.dangerBg,
+                    borderWidth: 1,
+                    borderColor: "#FECACA",
+                  }}
+                >
+                  <Text style={{ fontSize: 13, color: COLORS.text, lineHeight: 19 }}>
+                    You answered {userCorrect} out of {userTotal} items correctly ({userScore}%).
+                    Review your wrong answers below to see which topics need more practice.
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+
+            {!isMonitorOnly && onReviewAnswers && (
+              <TouchableOpacity
+                style={[styles.reviewBtn, { marginTop: 0, minHeight: 46 }]}
+                onPress={() => {
+                  setShowImprovementModal(false);
+                  onReviewAnswers();
+                }}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+              >
+                <Ionicons name="document-text-outline" size={18} color={COLORS.primary} />
+                <Text style={styles.reviewBtnText}>Review My Answers & Explanations</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

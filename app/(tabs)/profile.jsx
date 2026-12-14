@@ -42,6 +42,11 @@ import {
   submitUserFeedback,
   syncPendingFeedback,
 } from "../../lib/feedbackHelper";
+import {
+  getSoundEnabled,
+  setSoundEnabled,
+  playTapSound,
+} from "../../lib/soundHelper";
 
 /* =========================================================================
    DESIGN TOKENS & PALETTE
@@ -226,6 +231,7 @@ export default function Profile() {
   const [examDate, setExamDateState] = useState(null);
   const [calendarVisible, setCalendarVisible] = useState(false);
   const [savingDate, setSavingDate] = useState(false);
+  const [soundEffectsEnabled, setSoundEffectsEnabled] = useState(true);
 
   // Send Feedback Modal State
   const [feedbackModalVisible, setFeedbackModalVisible] = useState(false);
@@ -278,8 +284,10 @@ export default function Profile() {
         getExamDate(),
         getUserAvatar(user?.id),
         getStudyReminders(user?.id),
+        getSoundEnabled(),
       ])
-        .then(([summaryData, streakData, examDateData, savedAvatar, savedReminders]) => {
+        .then(([summaryData, streakData, examDateData, savedAvatar, savedReminders, savedSound]) => {
+          setSoundEffectsEnabled(savedSound !== false);
           setSummary(
             summaryData || {
               examsTaken: 0,
@@ -504,6 +512,23 @@ export default function Profile() {
               badgeActive={reminderSettings.enabled}
               onPress={() => setReminderModalVisible(true)}
             />
+            <View style={styles.settingRow}>
+              <View style={styles.settingIconWrap}>
+                <Ionicons name="volume-medium-outline" size={18} color={PALETTE.navy} />
+              </View>
+              <Text style={styles.settingText}>Sound Effects</Text>
+              <Switch
+                value={soundEffectsEnabled}
+                onValueChange={async (val) => {
+                  setSoundEffectsEnabled(val);
+                  await setSoundEnabled(val);
+                  if (val) playTapSound();
+                }}
+                trackColor={{ false: "#CBD5E1", true: "#93C5FD" }}
+                thumbColor={soundEffectsEnabled ? PALETTE.primary : "#F8FAFC"}
+                accessibilityLabel="Toggle Sound Effects"
+              />
+            </View>
             <SettingRow
               icon="shield-checkmark-outline"
               title="Security & Password"

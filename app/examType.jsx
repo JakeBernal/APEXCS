@@ -14,6 +14,7 @@ import {
 import ExamSession from "./ExamSession";
 import { router, useLocalSearchParams } from "expo-router";
 import { getCurriculum, EXAM_LEVELS } from "../lib/curriculum";
+import { playTapSound } from "../lib/soundHelper";
 import QuestionCountSlider, {
   getEstimatedMinutes,
 } from "../components/QuestionCountSlider";
@@ -83,6 +84,7 @@ export default function ExamType() {
    */
 
   const toggleExpand = (index) => {
+    playTapSound();
     const isExpanding = expandedIndex !== index;
     setExpandedIndex(isExpanding ? index : null);
 

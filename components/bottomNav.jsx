@@ -5,6 +5,7 @@ import { router, usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useIsExamActive } from "../lib/examActiveState";
+import { playTapSound } from "../lib/soundHelper";
 
 const COLORS = {
   primary: "#386BF6",
@@ -57,6 +58,7 @@ export default function BottomNav() {
   const handleTabPress = (route) => {
     if (pathname !== route) {
       Haptics.selectionAsync().catch(() => {});
+      playTapSound({ withHaptic: false });
       router.replace(route);
     }
   };

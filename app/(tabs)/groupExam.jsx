@@ -689,17 +689,46 @@ export default function GroupExamScreen() {
     let correct = 0;
     let wrong = 0;
     let skipped = 0;
+    const subjectMap = {};
 
     questions.forEach((q) => {
       const selected = answers[q.id];
-      if (selected === undefined) {
+      const isCorrect = selected !== undefined && selected === q.correctIndex;
+      const isSkipped = selected === undefined;
+
+      if (isSkipped) {
         skipped++;
-      } else if (selected === q.correctIndex) {
+      } else if (isCorrect) {
         correct++;
       } else {
         wrong++;
       }
+
+      const subjTitle = q.subjectTitle || "General Information";
+      const chapTitle = q.chapter || "General";
+
+      if (!subjectMap[subjTitle]) {
+        subjectMap[subjTitle] = { title: subjTitle, correct: 0, wrong: 0, total: 0, chapters: {} };
+      }
+      subjectMap[subjTitle].total += 1;
+      if (isCorrect) subjectMap[subjTitle].correct += 1;
+      else subjectMap[subjTitle].wrong += 1;
+
+      if (!subjectMap[subjTitle].chapters[chapTitle]) {
+        subjectMap[subjTitle].chapters[chapTitle] = { title: chapTitle, correct: 0, wrong: 0, total: 0 };
+      }
+      subjectMap[subjTitle].chapters[chapTitle].total += 1;
+      if (isCorrect) subjectMap[subjTitle].chapters[chapTitle].correct += 1;
+      else subjectMap[subjTitle].chapters[chapTitle].wrong += 1;
     });
+
+    const subjectBreakdown = Object.values(subjectMap).map((s) => ({
+      title: s.title,
+      correct: s.correct,
+      wrong: s.wrong,
+      total: s.total,
+      chapters: Object.values(s.chapters),
+    }));
 
     const total = questions.length;
     const score = total > 0 ? Math.round((correct / total) * 100) : 0;
@@ -711,6 +740,7 @@ export default function GroupExamScreen() {
       total,
       score,
       durationSeconds,
+      subjectBreakdown,
     };
 
     // 1. Save attempt to personal history & dashboard analytics
@@ -745,8 +775,11 @@ export default function GroupExamScreen() {
       roomCode: room.room_code,
       userScore: score,
       userCorrect: correct,
+      userWrong: wrong,
+      userSkipped: skipped,
       userTotal: total,
       userDuration: durationSeconds,
+      subjectBreakdown,
     });
   };
 
@@ -889,8 +922,11 @@ export default function GroupExamScreen() {
         activeCount={activeRoomCount}
         userScore={viewingLeaderboard.userScore}
         userCorrect={viewingLeaderboard.userCorrect}
+        userWrong={viewingLeaderboard.userWrong}
+        userSkipped={viewingLeaderboard.userSkipped}
         userTotal={viewingLeaderboard.userTotal}
         userDuration={viewingLeaderboard.userDuration}
+        subjectBreakdown={viewingLeaderboard.subjectBreakdown || []}
         onTakeExam={
           viewingLeaderboard.isMonitorOnly && hostCreatedRoom
             ? () => {
