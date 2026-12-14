@@ -27,6 +27,7 @@ import {
 import {
   playCorrectSound,
   playTapSound,
+  playWrongSound,
   unloadCorrectSound,
   preloadCorrectSound,
 } from "../lib/soundHelper";
@@ -838,7 +839,7 @@ export default function ExamQuestionScreen({
     if (knewIt) {
       playCorrectSound();
     } else {
-      playTapSound();
+      playWrongSound();
     }
 
     setAnswers((prev) => ({
@@ -879,10 +880,7 @@ export default function ExamQuestionScreen({
           playCorrectSound();
         }
       } else {
-        Haptics.notificationAsync(
-          Haptics.NotificationFeedbackType.Warning
-        ).catch(() => {});
-        playTapSound({ withHaptic: false });
+        playWrongSound();
       }
     } else {
       Haptics.selectionAsync().catch(() => {});
