@@ -258,7 +258,7 @@ export default function GroupResultScreen({
             style={styles.userCard}
           >
             <View style={styles.userCardTop}>
-              <View>
+              <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={styles.userCardLabel}>YOUR FINAL RATING</Text>
                 <Text style={styles.userCardScore}>{userScore}%</Text>
               </View>
@@ -748,6 +748,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
+    gap: 10,
   },
   userCardLabel: {
     fontSize: 10,
@@ -766,9 +767,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     backgroundColor: "#FFFFFF",
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 6,
     borderRadius: 10,
+    flexShrink: 0,
   },
   statusBadgePass: {
     backgroundColor: "#ECFDF5",
